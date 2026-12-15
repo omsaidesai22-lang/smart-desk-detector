@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Desk Item Detector & Workspace Counter</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #0b1120;
+      color: #f8fafc;
+      margin: 0;
+      padding: 16px;
+    }
+    .container { max-width: 980px; margin: auto; }
+    header { text-align: center; margin-bottom: 14px; }
+    header h1 { margin: 0; font-size: 21px; font-weight: 700; color: #ffffff; }
+    header p { margin: 3px 0 0; font-size: 12.5px; color: #94a3b8; }
+
+    .card {
+      background: #131c31;
+      border-radius: 10px;
+      padding: 13px 16px;
+      margin-bottom: 14px;
+      border: 1px solid #23304a;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+    }
+
+    .upload-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .file-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    input[type="file"] { display: none; }
+    .file-btn {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      padding: 7px 14px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .file-btn:hover { background: #283548; }
+    #fileName { font-size: 12.5px; color: #94a3b8; }
+
+    .detect-btn {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      padding: 8px 18px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .detect-btn:hover { background: #1d4ed8; }
+    .detect-btn:disabled { background: #475569; cursor: not-allowed; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 0.9fr 1.3fr;
+      gap: 14px;
+      align-items: start;
+    }
+    .right-column {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .right-column .card { margin-bottom: 0; }
+
+    .card h3 {
+      margin: 0 0 10px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #f1f5f9;
+      border-bottom: 1px solid #23304a;
+      padding-bottom: 7px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .preview-tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: #94a3b8;
+      background: #1e293b;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .img-box {
+      width: 100%;
+      min-height: 150px;
+      background: #0b1120;
+      border: 1px dashed #334155;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 6px;
+    }
+    .img-box img {
+      max-width: 100%;
+      max-height: 280px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: none;
+      border-radius: 5px;
+    }
+    .placeholder { color: #64748b; font-size: 12.5px; text-align: center; padding: 24px 12px; }
+
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid #23304a; font-size: 13px; }
+    th { color: #94a3b8; font-weight: 600; font-size: 12px; }
+    tr:last-child td { border-bottom: none; }
+
+    .badge {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      display: inline-block;
+    }
+    .conf-badge {
+      background: rgba(56, 189, 248, 0.18);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      display: inline-block;
+    }
+
+    @media (max-width: 760px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Smart Desk Item Detector & Workspace Counter</h1>
+      <p>Custom YOLOv8s Object Detection & Real-Time Desk Inventory</p>
+    </header>
+
+    <div class="card upload-bar">
+      <div class="file-group">
+        <label for="imageInput" class="file-btn">Choose Desk Photo</label>
+        <input type="file" id="imageInput" accept="image/*" onchange="previewSelectedImage()" />
+        <span id="fileName">No file selected</span>
+      </div>
+      <button id="detectBtn" class="detect-btn" onclick="runDetection()">Detect & Count Desk Items</button>
+    </div>
+
+    <div class="grid">
+      <!-- Left Column: Instant Image Preview & Detection Output -->
+      <div class="card">
+        <h3>
+          <span>Detection Output</span>
+          <span id="imgStatusTag" class="preview-tag">Waiting</span>
+        </h3>
+        <div class="img-box">
+          <span id="placeholderText" class="placeholder">Upload a photo to preview it here</span>
+          <img id="resultImg" alt="Desk photo preview" />
+        </div>
+      </div>
+
+      <!-- Right Column: Two Cards -->
+      <div class="right-column">
+        <div class="card">
+          <h3>Workspace Inventory Summary (Total: <span id="totalCount">0</span>)</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Desk Item</th>
+                <th>Count</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="summaryBody">
+              <tr><td colspan="3" style="color:#64748b;">Waiting for detection...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h3>Detected Objects</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Category</th>
+                <th>Confidence</th>
+              </tr>
+            </thead>
+            <tbody id="detailBody">
+              <tr><td colspan="3" style="color:#64748b;">No detections yet</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function previewSelectedImage() {
+      const input = document.getElementById("imageInput");
+      const label = document.getElementById("fileName");
+      const imgEl = document.getElementById("resultImg");
+      const placeholder = document.getElementById("placeholderText");
+      const statusTag = document.getElementById("imgStatusTag");
+
+      if (input.files && input.files[0]) {
+        const file = input.files[0];
+        label.innerText = file.name;
+
+        // Immediately show the chosen image before clicking Detect
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          placeholder.style.display = "none";
+          imgEl.src = e.target.result;
+          imgEl.style.display = "block";
+          statusTag.innerText = "Preview Ready";
+        };
+        reader.readAsDataURL(file);
+      } else {
+        label.innerText = "No file selected";
+      }
+    }
+
+    async function runDetection() {
+      const file = document.getElementById("imageInput").files[0];
+      if (!file) return alert("Please select a desk photo first!");
+
+      const btn = document.getElementById("detectBtn");
+      const statusTag = document.getElementById("imgStatusTag");
+      btn.disabled = true;
+      btn.innerText = "Detecting...";
+      statusTag.innerText = "Scanning...";
+
+      try {
+        const formData = new FormData();
+        formData.append("file", file);
+
+        const res = await fetch("/detect", { method: "POST", body: formData });
+        const data = await res.json();
+
+        const imgEl = document.getElementById("resultImg");
+        document.getElementById("placeholderText").style.display = "none";
+        imgEl.src = data.annotated_image;
+        imgEl.style.display = "block";
+        statusTag.innerText = "Detected";
+
+        document.getElementById("totalCount").innerText = data.total_count;
+
+        const summaryBody = document.getElementById("summaryBody");
+        summaryBody.innerHTML = Object.entries(data.stock_summary).map(([name, count]) =>
+          `<tr><td>${name}</td><td>${count}</td><td><span class="badge">On Desk</span></td></tr>`
+        ).join("") || "<tr><td colspan='3' style='color:#94a3b8;'>No desk items detected</td></tr>";
+
+        const detailBody = document.getElementById("detailBody");
+        detailBody.innerHTML = data.detections.map(d =>
+          `<tr><td>${d.name}</td><td style="color:#94a3b8;">${d.category}</td><td><span class="conf-badge">${d.confidence}%</span></td></tr>`
+        ).join("") || "<tr><td colspan='3' style='color:#94a3b8;'>No detections yet</td></tr>";
+      } catch (err) {
+        alert("Error running detection. Make sure app.py is running.");
+        statusTag.innerText = "Error";
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "Detect & Count Desk Items";
+      }
+    }
+  </script>
+</body>
+</html>
