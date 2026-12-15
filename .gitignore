@@ -1,0 +1,4 @@
+﻿__pycache__/
+raw_desk_dataset/
+yolo_desk_dataset/
+*.zip

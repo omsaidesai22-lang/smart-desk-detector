@@ -1,5 +1,0 @@
-path: /content/yolo_desk_dataset
-train: images/train
-val: images/val
-nc: 5
-names: ['highlighter', 'stapler', 'sticky_notes', 'id_card', 'earbuds_case']
